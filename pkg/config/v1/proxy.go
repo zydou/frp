@@ -18,6 +18,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/fatedier/frp/pkg/config/types"
 	"github.com/fatedier/frp/pkg/msg"
@@ -129,6 +130,9 @@ type ProxyBaseConfig struct {
 	LoadBalancer LoadBalancerConfig `json:"loadBalancer,omitempty"`
 	HealthCheck  HealthCheckConfig  `json:"healthCheck,omitempty"`
 	ProxyBackend
+	// BruteForceProtection overrides the server-level brute force protection settings
+	// for this specific proxy. If nil, the server-level configuration is used.
+	BruteForceProtection *BruteForceProtectionConfig `json:"bruteForceProtection,omitempty"`
 }
 
 func (c ProxyBaseConfig) Clone() ProxyBaseConfig {
@@ -138,6 +142,7 @@ func (c ProxyBaseConfig) Clone() ProxyBaseConfig {
 	out.Metadatas = maps.Clone(c.Metadatas)
 	out.HealthCheck = c.HealthCheck.Clone()
 	out.ProxyBackend = c.ProxyBackend.Clone()
+	out.BruteForceProtection = c.BruteForceProtection.Clone()
 	return out
 }
 
@@ -174,6 +179,14 @@ func (c *ProxyBaseConfig) MarshalToMsg(m *msg.NewProxy) {
 	m.GroupKey = c.LoadBalancer.GroupKey
 	m.Metas = c.Metadatas
 	m.Annotations = c.Annotations
+
+	// Brute force protection per-proxy override.
+	if c.BruteForceProtection != nil {
+		m.BruteForceEnable = c.BruteForceProtection.Enable
+		m.BruteForcePerIPLimit = c.BruteForceProtection.PerIPLimit
+		m.BruteForceBanDuration = int64(c.BruteForceProtection.BanDuration.Seconds())
+		m.BruteForceWhitelist = c.BruteForceProtection.Whitelist
+	}
 }
 
 func (c *ProxyBaseConfig) UnmarshalFromMsg(m *msg.NewProxy) {
@@ -191,6 +204,16 @@ func (c *ProxyBaseConfig) UnmarshalFromMsg(m *msg.NewProxy) {
 	c.LoadBalancer.GroupKey = m.GroupKey
 	c.Metadatas = m.Metas
 	c.Annotations = m.Annotations
+
+	// Brute force protection per-proxy override.
+	if m.BruteForceEnable || m.BruteForcePerIPLimit > 0 {
+		c.BruteForceProtection = &BruteForceProtectionConfig{
+			Enable:      m.BruteForceEnable,
+			PerIPLimit:  m.BruteForcePerIPLimit,
+			BanDuration: time.Duration(m.BruteForceBanDuration) * time.Second,
+			Whitelist:   m.BruteForceWhitelist,
+		}
+	}
 }
 
 type TypedProxyConfig struct {

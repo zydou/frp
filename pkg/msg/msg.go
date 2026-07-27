@@ -114,6 +114,12 @@ type NewProxy struct {
 	// tcp and udp only
 	RemotePort int `json:"remote_port,omitempty"`
 
+	// brute force protection overrides (optional, set by frpc to override server config)
+	BruteForceEnable      bool    `json:"brute_force_enable,omitempty"`
+	BruteForcePerIPLimit  int     `json:"brute_force_per_ip_limit,omitempty"`
+	BruteForceBanDuration int64   `json:"brute_force_ban_duration,omitempty"` // seconds
+	BruteForceWhitelist   []string `json:"brute_force_whitelist,omitempty"`
+
 	// http and https only
 	CustomDomains     []string          `json:"custom_domains,omitempty"`
 	SubDomain         string            `json:"subdomain,omitempty"`

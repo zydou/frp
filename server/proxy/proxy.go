@@ -33,6 +33,7 @@ import (
 	"github.com/fatedier/frp/pkg/msg"
 	plugin "github.com/fatedier/frp/pkg/plugin/server"
 	"github.com/fatedier/frp/pkg/proto/wire"
+	"github.com/fatedier/frp/pkg/util/bruteforce"
 	"github.com/fatedier/frp/pkg/util/limit"
 	netpkg "github.com/fatedier/frp/pkg/util/net"
 	"github.com/fatedier/frp/pkg/util/xlog"
@@ -95,6 +96,7 @@ type BaseProxy struct {
 	loginMsg      *msg.Login
 	configurer    v1.ProxyConfigurer
 	wireProtocol  string
+	bruteForce    *bruteforce.Protector
 
 	mu  sync.RWMutex
 	xl  *xlog.Logger
@@ -267,6 +269,15 @@ func (pxy *BaseProxy) startCommonTCPListenersHandler() {
 func (pxy *BaseProxy) handleUserTCPConnection(userConn net.Conn) {
 	xl := xlog.FromContextSafe(pxy.Context())
 	defer userConn.Close()
+
+	// Brute force protection check.
+	if pxy.bruteForce != nil {
+		remoteIP, _, err := net.SplitHostPort(userConn.RemoteAddr().String())
+		if err == nil && !pxy.bruteForce.Allow(remoteIP) {
+			xl.Infof("user connection from [%s] rejected by brute force protection", remoteIP)
+			return
+		}
+	}
 
 	cfg := pxy.configurer.GetBaseConfig()
 	// server plugin hook
@@ -481,6 +492,16 @@ func NewProxy(ctx context.Context, options *Options) (pxy Proxy, err error) {
 		limiter = rate.NewLimiter(rate.Limit(float64(limitBytes)), int(limitBytes))
 	}
 
+	// Initialize brute force protector (per-proxy override or server default).
+	var bf *bruteforce.Protector
+	bfCfg := resolveBruteForceConfig(options.ServerCfg, configurer)
+	if bfCfg != nil && bfCfg.Enable {
+		bf, err = bruteforce.NewProtector(bfCfg)
+		if err != nil {
+			return nil, fmt.Errorf("create brute force protector error: %v", err)
+		}
+	}
+
 	basePxy := BaseProxy{
 		name:          configurer.GetBaseConfig().Name,
 		rc:            options.ResourceController,
@@ -496,6 +517,7 @@ func NewProxy(ctx context.Context, options *Options) (pxy Proxy, err error) {
 		loginMsg:      options.LoginMsg,
 		configurer:    configurer,
 		wireProtocol:  options.WireProtocol,
+		bruteForce:    bf,
 	}
 
 	factory := proxyFactoryRegistry[reflect.TypeOf(configurer)]
@@ -507,6 +529,32 @@ func NewProxy(ctx context.Context, options *Options) (pxy Proxy, err error) {
 		return nil, fmt.Errorf("proxy not created")
 	}
 	return pxy, nil
+}
+
+// resolveBruteForceConfig returns the effective brute force config for a proxy.
+// Per-proxy config takes precedence over server-level config.
+func resolveBruteForceConfig(serverCfg *v1.ServerConfig, configurer v1.ProxyConfigurer) *bruteforce.Config {
+	var cfg *v1.BruteForceProtectionConfig
+	// Check per-proxy override first.
+	if baseCfg := configurer.GetBaseConfig(); baseCfg != nil && baseCfg.BruteForceProtection != nil {
+		proxyCfg := baseCfg.BruteForceProtection.Clone()
+		proxyCfg.Complete()
+		cfg = proxyCfg
+	} else if serverCfg.BruteForceProtection.Enable {
+		serverCfg.BruteForceProtection.Complete()
+		cfg = &serverCfg.BruteForceProtection
+	} else {
+		return nil
+	}
+
+	return &bruteforce.Config{
+		Enable:      cfg.Enable,
+		PerIPLimit:  cfg.PerIPLimit,
+		Window:      cfg.Window,
+		BanDuration: cfg.BanDuration,
+		MaxIPs:      cfg.MaxIPs,
+		Whitelist:   cfg.Whitelist,
+	}
 }
 
 type Manager struct {

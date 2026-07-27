@@ -15,6 +15,9 @@
 package v1
 
 import (
+	"slices"
+	"time"
+
 	"github.com/samber/lo"
 
 	"github.com/fatedier/frp/pkg/config/types"
@@ -96,6 +99,10 @@ type ServerConfig struct {
 	AllowPorts []types.PortsRange `json:"allowPorts,omitempty"`
 
 	HTTPPlugins []HTTPPluginOptions `json:"httpPlugins,omitempty"`
+
+	// BruteForceProtection configures global brute force protection for all proxies.
+	// Per-proxy configuration in frpc can override these settings.
+	BruteForceProtection BruteForceProtectionConfig `json:"bruteForceProtection,omitempty"`
 }
 
 func (c *ServerConfig) Complete() error {
@@ -122,7 +129,48 @@ func (c *ServerConfig) Complete() error {
 	c.UserConnTimeout = util.EmptyOr(c.UserConnTimeout, 10)
 	c.UDPPacketSize = util.EmptyOr(c.UDPPacketSize, 1500)
 	c.NatHoleAnalysisDataReserveHours = util.EmptyOr(c.NatHoleAnalysisDataReserveHours, 7*24)
+	c.BruteForceProtection.Complete()
 	return nil
+}
+
+// BruteForceProtectionConfig configures brute force protection.
+type BruteForceProtectionConfig struct {
+	// Enable enables brute force protection.
+	Enable bool `json:"enable,omitempty"`
+	// PerIPLimit is the maximum number of connections allowed per IP within the window.
+	PerIPLimit int `json:"perIPLimit,omitempty"`
+	// Window is the time window for counting connections (e.g. "1m", "30s").
+	Window time.Duration `json:"window,omitempty"`
+	// BanDuration is how long to ban an IP that exceeds the limit (e.g. "10m", "1h").
+	BanDuration time.Duration `json:"banDuration,omitempty"`
+	// MaxIPs is the maximum number of IPs to track. Oldest entries are evicted when full.
+	MaxIPs int `json:"maxIPs,omitempty"`
+	// Whitelist is a list of IPs or CIDRs that are always allowed.
+	Whitelist []string `json:"whitelist,omitempty"`
+}
+
+func (c *BruteForceProtectionConfig) Complete() {
+	if c.PerIPLimit <= 0 {
+		c.PerIPLimit = 10
+	}
+	if c.Window <= 0 {
+		c.Window = time.Minute
+	}
+	if c.BanDuration <= 0 {
+		c.BanDuration = 10 * time.Minute
+	}
+	if c.MaxIPs <= 0 {
+		c.MaxIPs = 10000
+	}
+}
+
+func (c *BruteForceProtectionConfig) Clone() *BruteForceProtectionConfig {
+	if c == nil {
+		return nil
+	}
+	out := *c
+	out.Whitelist = slices.Clone(c.Whitelist)
+	return &out
 }
 
 type AuthServerConfig struct {

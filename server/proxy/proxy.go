@@ -550,8 +550,8 @@ func resolveBruteForceConfig(serverCfg *v1.ServerConfig, configurer v1.ProxyConf
 	return &bruteforce.Config{
 		Enable:      cfg.Enable,
 		PerIPLimit:  cfg.PerIPLimit,
-		Window:      cfg.Window,
-		BanDuration: cfg.BanDuration,
+		Window:      cfg.Window(),
+		BanDuration: cfg.BanDuration(),
 		MaxIPs:      cfg.MaxIPs,
 		Whitelist:   cfg.Whitelist,
 	}

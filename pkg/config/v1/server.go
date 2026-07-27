@@ -139,25 +139,35 @@ type BruteForceProtectionConfig struct {
 	Enable bool `json:"enable,omitempty"`
 	// PerIPLimit is the maximum number of connections allowed per IP within the window.
 	PerIPLimit int `json:"perIPLimit,omitempty"`
-	// Window is the time window for counting connections (e.g. "1m", "30s").
-	Window time.Duration `json:"window,omitempty"`
-	// BanDuration is how long to ban an IP that exceeds the limit (e.g. "10m", "1h").
-	BanDuration time.Duration `json:"banDuration,omitempty"`
+	// WindowSeconds is the time window in seconds for counting connections. Default 60.
+	WindowSeconds int64 `json:"window,omitempty"`
+	// BanDurationSeconds is how long in seconds to ban an IP that exceeds the limit. Default 600.
+	BanDurationSeconds int64 `json:"banDuration,omitempty"`
 	// MaxIPs is the maximum number of IPs to track. Oldest entries are evicted when full.
 	MaxIPs int `json:"maxIPs,omitempty"`
 	// Whitelist is a list of IPs or CIDRs that are always allowed.
 	Whitelist []string `json:"whitelist,omitempty"`
 }
 
+// Window returns the window duration.
+func (c *BruteForceProtectionConfig) Window() time.Duration {
+	return time.Duration(c.WindowSeconds) * time.Second
+}
+
+// BanDuration returns the ban duration.
+func (c *BruteForceProtectionConfig) BanDuration() time.Duration {
+	return time.Duration(c.BanDurationSeconds) * time.Second
+}
+
 func (c *BruteForceProtectionConfig) Complete() {
 	if c.PerIPLimit <= 0 {
 		c.PerIPLimit = 10
 	}
-	if c.Window <= 0 {
-		c.Window = time.Minute
+	if c.WindowSeconds <= 0 {
+		c.WindowSeconds = 60
 	}
-	if c.BanDuration <= 0 {
-		c.BanDuration = 10 * time.Minute
+	if c.BanDurationSeconds <= 0 {
+		c.BanDurationSeconds = 600
 	}
 	if c.MaxIPs <= 0 {
 		c.MaxIPs = 10000

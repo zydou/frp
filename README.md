@@ -19,6 +19,8 @@ frp's simple TCP proxy mode forwards all connections to your internal service, m
 
 ### Configuration
 
+> **Note:** Time values are specified in **seconds** (e.g., `60` = 1 minute, `600` = 10 minutes).
+
 #### Server-side (frps.toml)
 
 Global brute force protection settings that apply to all proxies:
@@ -27,10 +29,10 @@ Global brute force protection settings that apply to all proxies:
 [bruteForceProtection]
 enable = true
 perIPLimit = 30       # Max connections per IP within the window
-window = "1m"         # Time window for counting connections
-banDuration = "10m"   # How long to ban an offending IP
+window = 60           # Time window in seconds (60 = 1 minute)
+banDuration = 600     # Ban duration in seconds (600 = 10 minutes)
 maxIPs = 10000        # Max number of IPs to track (LRU eviction)
-whitelist = ["1.2.3.4", "10.0.0.0/8"]  # Trusted IPs/CIDRs
+whitelist = ["1.2.3.4", "10.0.0.0/8"]  # Trusted IPs/CIDRs (optional)
 ```
 
 #### Client-side (frpc.toml) - Per-Proxy Override
@@ -48,7 +50,7 @@ remotePort = 6000
 [proxies.bruteForceProtection]
 enable = true
 perIPLimit = 3        # Stricter limit for SSH
-banDuration = "30m"   # Longer ban for SSH attackers
+banDuration = 1800    # Longer ban for SSH attackers (30 minutes)
 ```
 
 ### Configuration Priority
@@ -57,13 +59,24 @@ banDuration = "30m"   # Longer ban for SSH attackers
 2. **Server-level** (frps.toml `[bruteForceProtection]`) — used when proxy doesn't override
 3. **Defaults** — used when neither is configured
 
+### Configuration Reference
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enable` | bool | `false` | Enable brute force protection |
+| `perIPLimit` | int | `10` | Max connections per IP within the window |
+| `window` | int (seconds) | `60` | Time window for counting connections |
+| `banDuration` | int (seconds) | `600` | How long to ban an offending IP |
+| `maxIPs` | int | `10000` | Max number of IPs to track (LRU eviction) |
+| `whitelist` | []string | `[]` | Trusted IPs or CIDRs (always allowed) |
+
 ### Recommended Settings
 
 | Use Case | perIPLimit | window | banDuration |
 |----------|-----------|--------|-------------|
-| SSH (strict) | 3-5 | 1m | 30m |
-| HTTP (permissive) | 30-50 | 1m | 10m |
-| Global default | 10-30 | 1m | 10m |
+| SSH (strict) | 3-5 | 60 (1m) | 1800 (30m) |
+| HTTP (permissive) | 30-50 | 60 (1m) | 600 (10m) |
+| Global default | 10-30 | 60 (1m) | 600 (10m) |
 
 ### Example: Protecting SSH
 
@@ -72,8 +85,8 @@ banDuration = "30m"   # Longer ban for SSH attackers
 [bruteForceProtection]
 enable = true
 perIPLimit = 30
-window = "1m"
-banDuration = "10m"
+window = 60
+banDuration = 600
 whitelist = ["your-home-ip"]
 ```
 
@@ -89,7 +102,7 @@ remotePort = 6000
 [proxies.bruteForceProtection]
 enable = true
 perIPLimit = 3
-banDuration = "30m"
+banDuration = 1800
 ```
 
 ---

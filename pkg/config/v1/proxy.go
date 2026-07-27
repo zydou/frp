@@ -18,7 +18,6 @@ import (
 	"maps"
 	"reflect"
 	"slices"
-	"time"
 
 	"github.com/fatedier/frp/pkg/config/types"
 	"github.com/fatedier/frp/pkg/msg"
@@ -184,7 +183,7 @@ func (c *ProxyBaseConfig) MarshalToMsg(m *msg.NewProxy) {
 	if c.BruteForceProtection != nil {
 		m.BruteForceEnable = c.BruteForceProtection.Enable
 		m.BruteForcePerIPLimit = c.BruteForceProtection.PerIPLimit
-		m.BruteForceBanDuration = int64(c.BruteForceProtection.BanDuration.Seconds())
+		m.BruteForceBanDuration = c.BruteForceProtection.BanDurationSeconds
 		m.BruteForceWhitelist = c.BruteForceProtection.Whitelist
 	}
 }
@@ -208,10 +207,10 @@ func (c *ProxyBaseConfig) UnmarshalFromMsg(m *msg.NewProxy) {
 	// Brute force protection per-proxy override.
 	if m.BruteForceEnable || m.BruteForcePerIPLimit > 0 {
 		c.BruteForceProtection = &BruteForceProtectionConfig{
-			Enable:      m.BruteForceEnable,
-			PerIPLimit:  m.BruteForcePerIPLimit,
-			BanDuration: time.Duration(m.BruteForceBanDuration) * time.Second,
-			Whitelist:   m.BruteForceWhitelist,
+			Enable:             m.BruteForceEnable,
+			PerIPLimit:         m.BruteForcePerIPLimit,
+			BanDurationSeconds: m.BruteForceBanDuration,
+			Whitelist:          m.BruteForceWhitelist,
 		}
 	}
 }

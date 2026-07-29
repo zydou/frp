@@ -114,7 +114,7 @@ var _ = ginkgo.Describe("[Feature: Real IP]", func() {
 
 			f.RunProcesses(serverConf, []string{clientConf})
 
-			tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+			tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 			framework.ExpectNoError(err)
 
 			localServer := httpserver.New(

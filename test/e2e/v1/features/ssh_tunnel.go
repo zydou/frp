@@ -93,7 +93,7 @@ var _ = ginkgo.Describe("[Feature: SSH Tunnel]", func() {
 		framework.ExpectNoError(tc.Start())
 		defer tc.Close()
 
-		tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+		tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 		framework.ExpectNoError(err)
 		localServer := httpserver.New(
 			httpserver.WithBindPort(localPort),

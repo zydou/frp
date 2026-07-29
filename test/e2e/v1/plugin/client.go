@@ -226,7 +226,7 @@ var _ = ginkgo.Describe("[Feature: Client-Plugins]", func() {
 
 		f.RunProcesses(serverConf, []string{clientConf})
 
-		tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+		tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 		framework.ExpectNoError(err)
 		localServer := httpserver.New(
 			httpserver.WithBindPort(localPort),
@@ -318,7 +318,7 @@ var _ = ginkgo.Describe("[Feature: Client-Plugins]", func() {
 
 		f.RunProcesses(serverConf, []string{clientConf})
 
-		tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+		tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 		framework.ExpectNoError(err)
 		localServer := httpserver.New(
 			httpserver.WithBindPort(localPort),

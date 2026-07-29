@@ -29,7 +29,7 @@ import (
 )
 
 func New(handler http.Handler, crtPath, keyPath string, enableHTTP2 *bool) (*http.Server, error) {
-	tlsConfig, err := transport.NewServerTLSConfig(crtPath, keyPath, "")
+	tlsConfig, err := transport.NewServerTLSConfig(crtPath, keyPath, "", "", "", "")
 	if err != nil {
 		return nil, fmt.Errorf("gen TLS config error: %v", err)
 	}

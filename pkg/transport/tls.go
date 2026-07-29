@@ -26,8 +26,26 @@ import (
 	"time"
 )
 
+func resolveContentOrFile(content, filePath string) ([]byte, error) {
+	if content != "" {
+		return []byte(content), nil
+	}
+	if filePath != "" {
+		return os.ReadFile(filePath)
+	}
+	return nil, nil
+}
+
 func newCustomTLSKeyPair(certfile, keyfile string) (*tls.Certificate, error) {
 	tlsCert, err := tls.LoadX509KeyPair(certfile, keyfile)
+	if err != nil {
+		return nil, err
+	}
+	return &tlsCert, nil
+}
+
+func newCustomTLSKeyPairFromContent(certContent, keyContent []byte) (*tls.Certificate, error) {
+	tlsCert, err := tls.X509KeyPair(certContent, keyContent)
 	if err != nil {
 		return nil, err
 	}
@@ -79,24 +97,34 @@ func newRandomTLSKeyPair() (*tls.Certificate, error) {
 
 // Only support one ca file to add
 func newCertPool(caPath string) (*x509.CertPool, error) {
-	pool := x509.NewCertPool()
-
 	caCrt, err := os.ReadFile(caPath)
 	if err != nil {
 		return nil, err
 	}
+	return newCertPoolFromContent(caCrt, "file "+caPath)
+}
 
+func newCertPoolFromContent(caCrt []byte, sourceDesc string) (*x509.CertPool, error) {
+	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(caCrt) {
-		return nil, fmt.Errorf("failed to parse CA certificate from file %q: no valid PEM certificates found", caPath)
+		return nil, fmt.Errorf("failed to parse CA certificate from %s: no valid PEM certificates found", sourceDesc)
 	}
-
 	return pool, nil
 }
 
-func NewServerTLSConfig(certPath, keyPath, caPath string) (*tls.Config, error) {
+func NewServerTLSConfig(certPath, keyPath, caPath, certContent, keyContent, caContent string) (*tls.Config, error) {
 	base := &tls.Config{}
 
-	if certPath == "" || keyPath == "" {
+	certBytes, err := resolveContentOrFile(certContent, certPath)
+	if err != nil {
+		return nil, err
+	}
+	keyBytes, err := resolveContentOrFile(keyContent, keyPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(certBytes) == 0 || len(keyBytes) == 0 {
 		// server will generate tls conf by itself
 		cert, err := newRandomTLSKeyPair()
 		if err != nil {
@@ -104,16 +132,19 @@ func NewServerTLSConfig(certPath, keyPath, caPath string) (*tls.Config, error) {
 		}
 		base.Certificates = []tls.Certificate{*cert}
 	} else {
-		cert, err := newCustomTLSKeyPair(certPath, keyPath)
+		cert, err := newCustomTLSKeyPairFromContent(certBytes, keyBytes)
 		if err != nil {
 			return nil, err
 		}
-
 		base.Certificates = []tls.Certificate{*cert}
 	}
 
-	if caPath != "" {
-		pool, err := newCertPool(caPath)
+	caBytes, err := resolveContentOrFile(caContent, caPath)
+	if err != nil {
+		return nil, err
+	}
+	if len(caBytes) > 0 {
+		pool, err := newCertPoolFromContent(caBytes, "server config")
 		if err != nil {
 			return nil, err
 		}
@@ -125,22 +156,33 @@ func NewServerTLSConfig(certPath, keyPath, caPath string) (*tls.Config, error) {
 	return base, nil
 }
 
-func NewClientTLSConfig(certPath, keyPath, caPath, serverName string) (*tls.Config, error) {
+func NewClientTLSConfig(certPath, keyPath, caPath, serverName, certContent, keyContent, caContent string) (*tls.Config, error) {
 	base := &tls.Config{}
 
-	if certPath != "" && keyPath != "" {
-		cert, err := newCustomTLSKeyPair(certPath, keyPath)
+	certBytes, err := resolveContentOrFile(certContent, certPath)
+	if err != nil {
+		return nil, err
+	}
+	keyBytes, err := resolveContentOrFile(keyContent, keyPath)
+	if err != nil {
+		return nil, err
+	}
+	if len(certBytes) > 0 && len(keyBytes) > 0 {
+		cert, err := newCustomTLSKeyPairFromContent(certBytes, keyBytes)
 		if err != nil {
 			return nil, err
 		}
-
 		base.Certificates = []tls.Certificate{*cert}
 	}
 
 	base.ServerName = serverName
 
-	if caPath != "" {
-		pool, err := newCertPool(caPath)
+	caBytes, err := resolveContentOrFile(caContent, caPath)
+	if err != nil {
+		return nil, err
+	}
+	if len(caBytes) > 0 {
+		pool, err := newCertPoolFromContent(caBytes, "client config")
 		if err != nil {
 			return nil, err
 		}

@@ -139,7 +139,10 @@ func NewService(cfg *v1.ServerConfig) (*Service, error) {
 	tlsConfig, err := transport.NewServerTLSConfig(
 		cfg.Transport.TLS.CertFile,
 		cfg.Transport.TLS.KeyFile,
-		cfg.Transport.TLS.TrustedCaFile)
+		cfg.Transport.TLS.TrustedCaFile,
+		cfg.Transport.TLS.CertContent,
+		cfg.Transport.TLS.KeyContent,
+		cfg.Transport.TLS.TrustedCaContent)
 	if err != nil {
 		return nil, err
 	}

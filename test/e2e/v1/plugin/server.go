@@ -382,7 +382,7 @@ var _ = ginkgo.Describe("[Feature: Server-Plugins]", func() {
 				ret.Unchange = true
 				return &ret
 			}
-			tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+			tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 			framework.ExpectNoError(err)
 			pluginServer := pluginpkg.NewHTTPPluginServer(localPort, newFunc, handler, tlsConfig)
 

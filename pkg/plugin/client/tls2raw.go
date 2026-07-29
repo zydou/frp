@@ -46,7 +46,7 @@ func NewTLS2RawPlugin(_ PluginContext, options v1.ClientPluginOptions) (Plugin, 
 		opts: opts,
 	}
 
-	tlsConfig, err := transport.NewServerTLSConfig(p.opts.CrtPath, p.opts.KeyPath, "")
+	tlsConfig, err := transport.NewServerTLSConfig(p.opts.CrtPath, p.opts.KeyPath, "", "", "", "")
 	if err != nil {
 		return nil, err
 	}

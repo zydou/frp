@@ -237,7 +237,7 @@ var _ = ginkgo.Describe("[Feature: Basic]", func() {
 			// run frps and frpc
 			f.RunProcesses(serverConf, []string{clientConf.String()})
 
-			tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+			tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 			framework.ExpectNoError(err)
 			localServer := httpserver.New(
 				httpserver.WithBindPort(localPort),

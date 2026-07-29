@@ -120,7 +120,7 @@ var _ = ginkgo.Describe("[Feature: Group]", func() {
 			`, vhostHTTPSPort)
 			clientConf := consts.DefaultClientConfig
 
-			tlsConfig, err := transport.NewServerTLSConfig("", "", "")
+			tlsConfig, err := transport.NewServerTLSConfig("", "", "", "", "", "")
 			framework.ExpectNoError(err)
 
 			fooPort := f.AllocPort()

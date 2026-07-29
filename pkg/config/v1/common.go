@@ -75,10 +75,21 @@ func (c *WebServerConfig) Complete() {
 type TLSConfig struct {
 	// CertFile specifies the path of the cert file that client will load.
 	CertFile string `json:"certFile,omitempty"`
+	// CertContent specifies the content of the cert file. If non-empty, it
+	// takes priority over CertFile. Useful when certificate content is
+	// embedded directly in the configuration (e.g. in containerized
+	// environments where mounting files is inconvenient).
+	CertContent string `json:"certContent,omitempty"`
 	// KeyFile specifies the path of the secret key file that client will load.
 	KeyFile string `json:"keyFile,omitempty"`
+	// KeyContent specifies the content of the secret key file. If non-empty,
+	// it takes priority over KeyFile.
+	KeyContent string `json:"keyContent,omitempty"`
 	// TrustedCaFile specifies the path of the trusted ca file that will load.
 	TrustedCaFile string `json:"trustedCaFile,omitempty"`
+	// TrustedCaContent specifies the content of the trusted ca file. If
+	// non-empty, it takes priority over TrustedCaFile.
+	TrustedCaContent string `json:"trustedCaContent,omitempty"`
 	// ServerName specifies the custom server name of tls certificate. By
 	// default, server name if same to ServerAddr.
 	ServerName string `json:"serverName,omitempty"`

@@ -258,7 +258,6 @@ func (pxy *BaseProxy) startCommonTCPListenersHandler() {
 					xl.Warnf("listener is closed: %s", err)
 					return
 				}
-				xl.Infof("get a user connection [%s]", c.RemoteAddr().String())
 				go pxy.handleUserTCPConnection(c)
 			}
 		}(listener)
@@ -274,10 +273,12 @@ func (pxy *BaseProxy) handleUserTCPConnection(userConn net.Conn) {
 	if pxy.bruteForce != nil {
 		remoteIP, _, err := net.SplitHostPort(userConn.RemoteAddr().String())
 		if err == nil && !pxy.bruteForce.Allow(remoteIP) {
-			xl.Infof("user connection from [%s] rejected by brute force protection", remoteIP)
+			xl.Debugf("user connection from [%s] rejected by brute force protection", remoteIP)
 			return
 		}
 	}
+
+	xl.Infof("get a user connection [%s]", userConn.RemoteAddr().String())
 
 	cfg := pxy.configurer.GetBaseConfig()
 	// server plugin hook
